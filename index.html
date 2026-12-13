@@ -95,19 +95,19 @@
         <div class="filter-bar">
           <label class="filter-search"><span>⌕</span><input id="catalogueSearch" type="search" placeholder="Search title, subject or author..."></label>
           <select id="levelFilter" aria-label="Filter by education level"><option value="">All levels</option><option>Primary</option><option>Secondary</option><option>College</option><option>University</option></select>
-          <select id="subjectFilter" aria-label="Filter by subject"><option value="">All subjects</option></select>
+          <select id="subjectFilter" aria-label="Filter by subject"><option value="">All subjects</option><option>Mathematics</option><option>Physical Sciences</option></select>
           <select id="classFilter" aria-label="Filter by standard or form"><option value="">All standards / forms</option><optgroup label="Primary standards"><option value="Standard 1">Standard 1</option><option value="Standard 2">Standard 2</option><option value="Standard 3">Standard 3</option><option value="Standard 4">Standard 4</option><option value="Standard 5">Standard 5</option><option value="Standard 6">Standard 6</option><option value="Standard 7">Standard 7</option><option value="Standard 8">Standard 8</option></optgroup><optgroup label="Secondary forms"><option value="Form 1">Form 1</option><option value="Form 2">Form 2</option><option value="Form 3">Form 3</option><option value="Form 4">Form 4</option></optgroup></select>
         </div>
-        <div class="catalogue-meta"><span id="resultCount">0 books in the collection</span><span>Primary: Standards 1–8 · Secondary: Forms 1–4 · College and University: subject shelves.</span></div>
+        <div class="catalogue-meta"><span id="resultCount">4 openly licensed textbooks</span><span>Primary: Standards 1–8 · Secondary: Forms 1–4 · College and University: subject shelves.</span></div>
         <div id="bookShelves" class="book-shelves"></div>
-        <div class="empty-state" id="emptyState" hidden><div>⌕</div><h3>The library is being stocked</h3><p>No books have been published yet. FAIZAH will display books here after an administrator uploads and publishes them.</p></div>
-        <p class="catalogue-disclaimer">FAIZAH Digital Library publishes books selected and uploaded by its authorised administrators. The catalogue starts empty; each book will be added after its permission or licence has been checked.</p>
+        <div class="empty-state" id="emptyState" hidden><div>⌕</div><h3>No matching resources</h3><p>Try another title, subject or education level.</p></div>
+        <p class="catalogue-disclaimer">Starter collection: four English-language Siyavula textbooks. Siyavula explicitly permits these branded CC BY-ND versions to be copied and uploaded to websites, provided the books, covers and contents remain unchanged. The reader loads PDFs from FAIZAH's public book storage. Upload the unchanged original PDFs into the fdl-books bucket using the filenames supplied in the setup guide. These are South African CAPS-aligned supplementary resources, not Malawi Ministry-approved textbooks. Source and licence attribution: Siyavula Education and volunteers; CC BY-ND 4.0.</p>
       </div>
     </section>
 
 
     <section class="admin-library-section section" id="adminLibrary" hidden>
-      <div class="section-heading"><div><div class="eyebrow dark-eyebrow">PRIVATE ADMIN WORKSPACE</div><h2>Manage the <em>library.</em></h2></div><p>Only an authorised FAIZAH administrator can upload and manage books.</p></div>
+      <div class="section-heading"><div><div class="eyebrow dark-eyebrow">PRIVATE ADMIN WORKSPACE</div><h2>Manage the <em>library.</em></h2></div><p>Only an authorised FAIZAH administrator can publish books, past papers and education news.</p></div>
       <div class="admin-status" id="adminStatus" role="status">Checking administrator access…</div>
       <div class="admin-workspace" id="adminWorkspace" hidden>
         <form class="admin-book-form" id="adminBookForm">
@@ -126,12 +126,17 @@
           <p class="privacy-note">Only upload PDFs and covers that you own or are authorised to redistribute. Files are stored in the public fdl-books bucket so published books can be read by learners.</p>
         </form>
         <div class="admin-book-list"><div class="admin-list-heading"><h3>Uploaded books</h3><button type="button" class="btn btn-outline btn-small" id="adminRefresh">Refresh</button></div><div id="adminBookRows">Loading your books…</div></div>
+        <form class="admin-book-form admin-extra-form" id="adminPastPaperForm"><h3 id="pastPaperFormTitle">Publish a past paper</h3><input type="hidden" id="pastPaperId"><label>Paper title<input id="pastPaperTitle" required maxlength="180" placeholder="e.g. MSCE Mathematics Paper 1"></label><div class="form-row"><label>Education level<select id="pastPaperLevel" required><option value="">Choose level</option></select></label><label>Subject<select id="pastPaperSubject" required><option value="">Choose subject</option></select></label></div><div class="form-row"><label>Standard / Form (optional)<select id="pastPaperClass"><option value="">Not specified</option></select></label><label>Examination year<input id="pastPaperYear" type="number" min="1950" max="2100" required placeholder="2024"></label></div><div class="form-row"><label>Paper type<select id="pastPaperType" required><option value="Question Paper">Question Paper</option><option value="Marking Scheme">Marking Scheme</option><option value="Answer Guide">Answer Guide</option><option value="Practical Paper">Practical Paper</option></select></label><label>PDF file<input id="pastPaperPdf" type="file" accept="application/pdf,.pdf"></label></div><label>Description<textarea id="pastPaperDescription" rows="2" maxlength="1000" placeholder="Optional details about this paper"></textarea></label><label>Licence / permission<input id="pastPaperLicense" required maxlength="220" placeholder="Permission / licence to redistribute"></label><label class="admin-publish-toggle"><input id="pastPaperPublish" type="checkbox"> Publish immediately</label><div class="admin-form-actions"><button class="btn btn-gold" id="pastPaperSave" type="submit">Publish past paper</button><button class="btn btn-outline" id="pastPaperCancel" type="button" hidden>Cancel edit</button></div><p class="privacy-note">Only upload examination papers you own or are authorised to redistribute.</p></form>
+        <div class="admin-book-list"><div class="admin-list-heading"><h3>Manage past papers</h3><button type="button" class="btn btn-outline btn-small" id="pastPaperRefresh">Refresh</button></div><div id="adminPastPaperRows">Loading past papers…</div></div>
+        <form class="admin-book-form admin-extra-form" id="adminNewsForm"><h3 id="newsFormTitle">Publish education news</h3><input type="hidden" id="newsId"><label>Headline<input id="newsTitle" required maxlength="180" placeholder="Write a clear news headline"></label><div class="form-row"><label>Category<select id="newsCategory"><option>Education News</option><option>Announcement</option><option>Scholarship</option><option>Opportunity</option><option>Examinations</option></select></label><label>Featured image URL (optional)<input id="newsImage" type="url" placeholder="https://..."></label></div><label>Short summary<textarea id="newsExcerpt" rows="2" maxlength="300" placeholder="A short introduction shown on the news card" required></textarea></label><label>Full article<textarea id="newsBody" rows="9" maxlength="20000" placeholder="Write the full article or announcement..." required></textarea></label><label class="admin-publish-toggle"><input id="newsPublish" type="checkbox"> Publish immediately</label><div class="admin-form-actions"><button class="btn btn-gold" id="newsSave" type="submit">Publish news</button><button class="btn btn-outline" id="newsCancel" type="button" hidden>Cancel edit</button></div><p class="privacy-note">Check facts, dates and source details before publishing. Use only images you have permission to use.</p></form>
+        <div class="admin-book-list"><div class="admin-list-heading"><h3>Manage education news</h3><button type="button" class="btn btn-outline btn-small" id="newsRefresh">Refresh</button></div><div id="adminNewsRows">Loading news…</div></div>
       </div>
     </section>
 
     <section class="past-papers-section section" id="past-papers">
       <div class="section-heading"><div><div class="eyebrow dark-eyebrow">FAIZAH RESOURCE COLLECTION</div><h2>Past papers & <em>revision materials.</em></h2></div><p>FAIZAH will publish examination resources here only after checking ownership, permission and redistribution rights.</p></div>
-      <div class="resource-note"><strong>Collection in preparation.</strong> No third-party past-paper websites are linked from this section. We will add materials as permissions are confirmed.</div>
+      <div class="resource-note" id="pastPaperIntro"><strong>Past-paper collection.</strong> Browse examination papers and marking schemes published by the FAIZAH team. Materials are shared only where redistribution is authorised.</div>
+      <div class="published-content-grid" id="publicPastPapers"><p class="resource-note">Past papers published by FAIZAH will appear here.</p></div>
     </section>
 
     <section class="feature-section section" id="how">
@@ -201,8 +206,8 @@
     </section>
 
     <section class="news-section section" id="education-news">
-      <div class="section-heading"><div><div class="eyebrow dark-eyebrow">FAIZAH UPDATES</div><h2>Education news & <em>opportunities.</em></h2></div><p>Verified announcements and opportunities will appear here when the FAIZAH editorial desk is active.</p></div>
-      <p class="resource-note">No external news or resource websites are linked in this section.</p>
+      <div class="section-heading"><div><div class="eyebrow dark-eyebrow">LATEST UPDATES</div><h2>Education <em>news.</em></h2></div><p>News, announcements, scholarships and opportunities from the education community.</p></div>
+      <div class="published-content-grid" id="publicEducationNews"><p class="resource-note">Education news published by FAIZAH will appear here.</p></div>
     </section>
 
     <section class="assistant-section section" id="study-assistant">
