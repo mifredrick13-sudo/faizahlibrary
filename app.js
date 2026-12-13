@@ -229,7 +229,7 @@ async function loadLiveCatalogue() {
     const subject = fieldValue(subjectRow,["name","title"]) || "General";
     const className = fieldValue(classRow,["name","title"]) || (level === "Primary" || level === "Secondary" ? "All classes" : "Subject shelf");
     const storagePath = row.storage_path || "";
-    return {id:row.id,title:row.title,level,className,classCode:className,subject,author:row.author || "",type:"Digital book",tone:"linear-gradient(135deg,#477b83,#244c5a)",description:row.description || "",url:storagePath,license:row.license_name || "Permission recorded",cover:row.cover_image_url || "",status:row.status};
+    return {id:row.id,title:row.title,level,className,classCode:className,subject,author:row.author || "",type:"Digital book",tone:"linear-gradient(135deg,#477b83,#244c5a)",description:row.description || "",url:storagePath,license:row.license_name || "Licence not specified",cover:row.cover_image_url || "",status:row.status};
   }).filter(book => book.url);
   const currentSubject = subjectFilter.value;
   const subjectNames = [...new Set(sampleBooks.map(book => book.subject))].sort();
@@ -268,13 +268,26 @@ async function loadAdminOptions() {
     supabaseClient.from("subjects").select("*"),
     supabaseClient.from("classes").select("*")
   ]);
-  if (l.error || s.error || c.error) { adminStatus.textContent = "Could not load education levels, subjects or classes. Check table read permissions."; return; }
-  adminLevels=l.data||[]; adminSubjects=s.data||[]; adminClasses=c.data||[];
   const levelSelect=document.getElementById("adminLevel"), subjectSelect=document.getElementById("adminSubject"), classSelect=document.getElementById("adminClass");
+  // Education level is essential; subject is optional so an empty or unavailable
+  // subjects table cannot block an administrator from uploading a resource.
+  if (l.error || c.error) {
+    adminStatus.textContent = "Could not load education levels or classes. Check table read permissions.";
+    return;
+  }
+  adminLevels=l.data||[]; adminSubjects=s.error?[]:(s.data||[]); adminClasses=c.data||[];
+  levelSelect.required=true;
+  subjectSelect.required=false;
+  document.getElementById("adminLicense").required=false;
   levelSelect.innerHTML='<option value="">Choose level</option>'+adminLevels.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(fieldValue(x,["name","title"]))}</option>`).join("");
-  subjectSelect.innerHTML='<option value="">Choose subject</option>'+adminSubjects.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(fieldValue(x,["name","title"]))}</option>`).join("");
-  classSelect.innerHTML='<option value="">No class / subject shelf</option>'+adminClasses.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(fieldValue(x,["name","title"]))}</option>`).join("");
-  levelSelect.onchange=()=>{const selected=adminLevels.find(x=>String(x.id)===levelSelect.value);const name=String(fieldValue(selected,["name","title"])).toLowerCase();const applicable=name.includes("primary")||name.includes("secondary");document.getElementById("adminClassWrap").hidden=!applicable;classSelect.value="";};
+  const subjectHint = s.error ? "Subject list unavailable — optional" : (adminSubjects.length ? "Choose subject (optional)" : "No subjects configured — optional");
+  subjectSelect.innerHTML=`<option value="">${subjectHint}</option>`+adminSubjects.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(fieldValue(x,["name","title"]))}</option>`).join("");
+  const renderClasses = (selectedClassId="") => {
+    const matchingClasses=adminClasses.filter(x=>String(x.education_level_id||"")===String(levelSelect.value));
+    classSelect.innerHTML='<option value="">No class / subject shelf</option>'+matchingClasses.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(fieldValue(x,["name","title"]))}</option>`).join("");
+    classSelect.value=matchingClasses.some(x=>String(x.id)===String(selectedClassId))?selectedClassId:"";
+  };
+  levelSelect.onchange=()=>{const selected=adminLevels.find(x=>String(x.id)===levelSelect.value);const name=String(fieldValue(selected,["name","title"])).toLowerCase();const applicable=name.includes("primary")||name.includes("secondary")||name.includes("standard")||name.includes("form");document.getElementById("adminClassWrap").hidden=!applicable;renderClasses();};
   levelSelect.dispatchEvent(new Event("change"));
 }
 function resetAdminForm(){document.getElementById("adminBookForm").reset();document.getElementById("adminBookId").value="";document.getElementById("adminFormTitle").textContent="Upload a new book";document.getElementById("adminSaveBtn").textContent="Upload book";document.getElementById("adminCancelEdit").hidden=true;}
@@ -300,14 +313,14 @@ document.getElementById("adminBookForm").addEventListener("submit",async event=>
   if(!editingId&&!pdf){showToast("Please choose a PDF book file.");return;}
   if(pdf&&pdf.type!=="application/pdf"&&!pdf.name.toLowerCase().endsWith(".pdf")){showToast("Please upload a PDF file.");return;}
   const levelId=document.getElementById("adminLevel").value,subjectId=document.getElementById("adminSubject").value;
-  if(!levelId||!subjectId){showToast("Choose an education level and subject.");return;}
+  if(!levelId){showToast("Please choose an education level.");return;}
   save.disabled=true;save.textContent="Saving…";
   let uploadedPdfPath="",uploadedCoverPath="";
   try{
     if(pdf){uploadedPdfPath=`books/${crypto.randomUUID()}-${safeFileName(pdf.name)}`;const up=await supabaseClient.storage.from(ADMIN_BUCKET).upload(uploadedPdfPath,pdf,{contentType:"application/pdf",upsert:false});if(up.error)throw up.error;}
     let coverUrl=editingId?(adminResources.find(x=>String(x.id)===editingId)?.cover_image_url||null):null;
     if(cover){uploadedCoverPath=`covers/${crypto.randomUUID()}-${safeFileName(cover.name)}`;const up=await supabaseClient.storage.from(ADMIN_BUCKET).upload(uploadedCoverPath,cover,{contentType:cover.type||"image/jpeg",upsert:false});if(up.error)throw up.error;coverUrl=publicStorageUrl(uploadedCoverPath);}
-    const payload={title:document.getElementById("adminTitle").value.trim(),description:document.getElementById("adminDescription").value.trim()||null,resource_type:"book",level_id:levelId,class_id:document.getElementById("adminClass").value||null,subject_id:subjectId,author:document.getElementById("adminAuthor").value.trim()||null,publisher:document.getElementById("adminPublisher").value.trim()||null,cover_image_url:coverUrl,license_name:document.getElementById("adminLicense").value.trim(),license_url:document.getElementById("adminLicenseUrl").value.trim()||null,attribution:document.getElementById("adminAttribution").value.trim()||null,status:document.getElementById("adminPublish").checked?"published":"draft",created_by:currentAdminUser.id};
+    const payload={title:document.getElementById("adminTitle").value.trim(),description:document.getElementById("adminDescription").value.trim()||null,resource_type:"book",level_id:levelId,class_id:document.getElementById("adminClass").value||null,subject_id:subjectId||null,author:document.getElementById("adminAuthor").value.trim()||null,publisher:document.getElementById("adminPublisher").value.trim()||null,cover_image_url:coverUrl,license_name:document.getElementById("adminLicense").value.trim()||"Not specified",license_url:document.getElementById("adminLicenseUrl").value.trim()||null,attribution:document.getElementById("adminAttribution").value.trim()||null,status:document.getElementById("adminPublish").checked?"published":"draft",created_by:currentAdminUser.id};
     if(uploadedPdfPath)payload.storage_path=uploadedPdfPath;
     let result;if(editingId)result=await supabaseClient.from("resources").update(payload).eq("id",editingId);else result=await supabaseClient.from("resources").insert(payload);
     if(result.error)throw result.error;
@@ -347,94 +360,3 @@ const materials={
 document.getElementById("teacherForm").addEventListener("submit",event=>{event.preventDefault();event.target.reset();showToast("Preview only: suggestion was not sent. Submission service is not connected yet.")});
 document.getElementById("assistantForm").addEventListener("submit",event=>{event.preventDefault();const topic=document.getElementById("assistantTopic").value.trim().toLowerCase();let answer="Start by writing down what you already know about this topic. Break it into three small questions, read a trusted textbook section, then explain the idea in your own words. Finish with five practice questions.";if(topic.includes("photo")||topic.includes("plant"))answer="For photosynthesis, learn the inputs (light, water and carbon dioxide), the outputs (glucose and oxygen), and the role of chlorophyll. Draw and label the process, then explain it without looking at your notes.";else if(topic.includes("fraction")||topic.includes("math"))answer="For mathematics, write the rule, work through one example slowly, then solve three similar problems. Check each step and explain why you used that operation.";else if(topic.includes("essay")||topic.includes("english")||topic.includes("writing"))answer="For essay writing, plan a clear introduction, organise one main idea per paragraph, support each point with evidence or examples, and finish with a conclusion that answers the question.";document.getElementById("assistantReply").textContent=answer});
 updateStudentPanel();renderQuiz();
-
-
-// FAIZAH multi-content publishing: books (existing), past papers (resources), and news (posts).
-let adminPastPapers = [], adminNews = [];
-const $id = id => document.getElementById(id);
-function fillSelect(selectId, rows, placeholder, labelFn) {
-  const el=$id(selectId); if(!el)return;
-  el.innerHTML=`<option value="">${escapeHTML(placeholder)}</option>`+rows.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(labelFn(x))}</option>`).join("");
-}
-function fillPastPaperOptions(){
-  fillSelect('pastPaperLevel',adminLevels,'Choose level',x=>fieldValue(x,['name','title']));
-  fillSelect('pastPaperSubject',adminSubjects,'Choose subject',x=>fieldValue(x,['name','title']));
-  fillSelect('pastPaperClass',adminClasses,'Not specified',x=>fieldValue(x,['name','title']));
-}
-async function loadAdminPastPapers(){
-  const target=$id('adminPastPaperRows'); if(!target||!supabaseClient)return;
-  target.textContent='Loading past papers…';
-  const {data,error}=await supabaseClient.from('resources').select('*').eq('resource_type','past_paper').order('created_at',{ascending:false});
-  if(error){target.textContent=`Could not load past papers: ${error.message}`;return;}
-  adminPastPapers=data||[];
-  target.innerHTML=adminPastPapers.length?adminPastPapers.map(x=>`<article class="admin-book-row"><strong>${escapeHTML(x.title)}</strong><small>${escapeHTML(x.exam_year||'Year not set')} · ${escapeHTML(x.paper_type||'Question Paper')} · ${escapeHTML(x.status)}</small><div class="admin-row-actions"><button type="button" data-paper-edit="${escapeHTML(x.id)}">Edit</button><button type="button" data-paper-toggle="${escapeHTML(x.id)}">${x.status==='published'?'Unpublish':'Publish'}</button><button type="button" data-paper-delete="${escapeHTML(x.id)}">Delete</button></div></article>`).join(''):'No past papers yet.';
-}
-function resetPastPaperForm(){const f=$id('adminPastPaperForm');f.reset();$id('pastPaperId').value='';$id('pastPaperFormTitle').textContent='Publish a past paper';$id('pastPaperSave').textContent='Publish past paper';$id('pastPaperCancel').hidden=true;}
-$id('adminPastPaperForm')?.addEventListener('submit',async e=>{
-  e.preventDefault(); if(!currentAdminUser){showToast('Sign in as an administrator first.');return;}
-  const id=$id('pastPaperId').value, file=$id('pastPaperPdf').files[0], old=adminPastPapers.find(x=>String(x.id)===id);
-  if(!id&&!file){showToast('Choose the past-paper PDF file.');return;}
-  if(file&&file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf')){showToast('Please choose a PDF file.');return;}
-  const level=$id('pastPaperLevel').value,subject=$id('pastPaperSubject').value;
-  if(!level||!subject){showToast('Choose the education level and subject.');return;}
-  const btn=$id('pastPaperSave');btn.disabled=true;btn.textContent='Saving…';let path='';
-  try{
-    if(file){path=`past-papers/${crypto.randomUUID()}-${safeFileName(file.name)}`;const up=await supabaseClient.storage.from(ADMIN_BUCKET).upload(path,file,{contentType:'application/pdf',upsert:false});if(up.error)throw up.error;}
-    const payload={title:$id('pastPaperTitle').value.trim(),description:$id('pastPaperDescription').value.trim()||null,resource_type:'past_paper',level_id:level,class_id:$id('pastPaperClass').value||null,subject_id:subject,author:null,publisher:null,cover_image_url:null,license_name:$id('pastPaperLicense').value.trim(),license_url:null,attribution:null,exam_year:Number($id('pastPaperYear').value),paper_type:$id('pastPaperType').value,status:$id('pastPaperPublish').checked?'published':'draft',created_by:currentAdminUser.id};
-    if(path)payload.storage_path=path;
-    const result=id?await supabaseClient.from('resources').update(payload).eq('id',id):await supabaseClient.from('resources').insert(payload);
-    if(result.error)throw result.error;showToast(id?'Past paper updated.':'Past paper saved.');resetPastPaperForm();await loadAdminPastPapers();await loadPublicPastPapers();
-  }catch(err){if(path)await supabaseClient.storage.from(ADMIN_BUCKET).remove([path]);showToast(`Past paper not saved: ${err.message||'Check database and storage permissions.'}`);}
-  finally{btn.disabled=false;btn.textContent=$id('pastPaperId').value?'Save changes':'Publish past paper';}
-});
-$id('pastPaperCancel')?.addEventListener('click',resetPastPaperForm);
-$id('pastPaperRefresh')?.addEventListener('click',loadAdminPastPapers);
-$id('adminPastPaperRows')?.addEventListener('click',async e=>{
- const edit=e.target.closest('[data-paper-edit]'),toggle=e.target.closest('[data-paper-toggle]'),del=e.target.closest('[data-paper-delete]');
- if(edit){const x=adminPastPapers.find(v=>String(v.id)===edit.dataset.paperEdit);if(!x)return;$id('pastPaperId').value=x.id;$id('pastPaperTitle').value=x.title||'';$id('pastPaperDescription').value=x.description||'';$id('pastPaperLevel').value=x.level_id||'';$id('pastPaperSubject').value=x.subject_id||'';$id('pastPaperClass').value=x.class_id||'';$id('pastPaperYear').value=x.exam_year||'';$id('pastPaperType').value=x.paper_type||'Question Paper';$id('pastPaperLicense').value=x.license_name||'';$id('pastPaperPublish').checked=x.status==='published';$id('pastPaperFormTitle').textContent='Edit past paper';$id('pastPaperSave').textContent='Save changes';$id('pastPaperCancel').hidden=false;$id('adminPastPaperForm').scrollIntoView({behavior:'smooth'});return;}
- const x=adminPastPapers.find(v=>String(v.id)===(toggle?.dataset.paperToggle||del?.dataset.paperDelete));if(!x)return;
- if(toggle){const next=x.status==='published'?'draft':'published';const {error}=await supabaseClient.from('resources').update({status:next}).eq('id',x.id);if(error)showToast(error.message);else{showToast(next==='published'?'Past paper published.':'Past paper unpublished.');await loadAdminPastPapers();await loadPublicPastPapers();}return;}
- if(del&&confirm(`Delete “${x.title}”? This cannot be undone.`)){const {error}=await supabaseClient.from('resources').delete().eq('id',x.id);if(error){showToast(error.message);return;}if(x.storage_path)await supabaseClient.storage.from(ADMIN_BUCKET).remove([x.storage_path]);showToast('Past paper deleted.');await loadAdminPastPapers();await loadPublicPastPapers();}
-});
-async function loadPublicPastPapers(){
- const target=$id('publicPastPapers');if(!target||!supabaseClient)return;
- const {data,error}=await supabaseClient.from('resources').select('*').eq('resource_type','past_paper').eq('status','published').order('exam_year',{ascending:false});
- if(error){console.warn('Past papers unavailable:',error.message);return;}
- const rows=data||[];if(!rows.length){target.innerHTML='<p class="resource-note">No past papers have been published yet. Please check again soon.</p>';return;}
- target.innerHTML=rows.map(x=>`<article class="published-content-card"><span class="resource-kicker">${escapeHTML(x.paper_type||'PAST PAPER')} · ${escapeHTML(x.exam_year||'')}</span><h3>${escapeHTML(x.title)}</h3><p>${escapeHTML(x.description||'Examination revision resource.')}</p><a href="${escapeHTML(publicStorageUrl(x.storage_path))}" target="_blank" rel="noopener noreferrer">Open PDF ↗</a></article>`).join('');
-}
-function slugify(s){return String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,120)||'faizah-update';}
-async function loadAdminNews(){
- const target=$id('adminNewsRows');if(!target||!supabaseClient)return;target.textContent='Loading news…';
- const {data,error}=await supabaseClient.from('posts').select('*').order('created_at',{ascending:false});
- if(error){target.textContent=`Could not load news: ${error.message}`;return;}adminNews=data||[];
- target.innerHTML=adminNews.length?adminNews.map(x=>`<article class="admin-book-row"><strong>${escapeHTML(x.title)}</strong><small>${escapeHTML(x.category||'Education News')} · ${escapeHTML(x.status)}</small><div class="admin-row-actions"><button type="button" data-news-edit="${escapeHTML(x.id)}">Edit</button><button type="button" data-news-toggle="${escapeHTML(x.id)}">${x.status==='published'?'Unpublish':'Publish'}</button><button type="button" data-news-delete="${escapeHTML(x.id)}">Delete</button></div></article>`).join(''):'No news articles yet.';
-}
-function resetNewsForm(){const f=$id('adminNewsForm');f.reset();$id('newsId').value='';$id('newsFormTitle').textContent='Publish education news';$id('newsSave').textContent='Publish news';$id('newsCancel').hidden=true;}
-$id('adminNewsForm')?.addEventListener('submit',async e=>{
- e.preventDefault();if(!currentAdminUser){showToast('Sign in as an administrator first.');return;}
- const id=$id('newsId').value, title=$id('newsTitle').value.trim(), publish=$id('newsPublish').checked;
- const slug=slugify(title)+'-'+(id?String(id).slice(0,8):crypto.randomUUID().slice(0,8));
- const payload={title,slug,excerpt:$id('newsExcerpt').value.trim(),body:$id('newsBody').value.trim(),category:$id('newsCategory').value,featured_image_url:$id('newsImage').value.trim()||null,status:publish?'published':'draft',author_id:currentAdminUser.id,published_at:publish?(adminNews.find(x=>String(x.id)===id)?.published_at||new Date().toISOString()):null};
- const btn=$id('newsSave');btn.disabled=true;btn.textContent='Saving…';
- try{const result=id?await supabaseClient.from('posts').update(payload).eq('id',id):await supabaseClient.from('posts').insert(payload);if(result.error)throw result.error;showToast(id?'News article updated.':'News article saved.');resetNewsForm();await loadAdminNews();await loadPublicNews();}
- catch(err){showToast(`News not saved: ${err.message||'Check database permissions.'}`);}finally{btn.disabled=false;btn.textContent=$id('newsId').value?'Save changes':'Publish news';}
-});
-$id('newsCancel')?.addEventListener('click',resetNewsForm);$id('newsRefresh')?.addEventListener('click',loadAdminNews);
-$id('adminNewsRows')?.addEventListener('click',async e=>{
- const edit=e.target.closest('[data-news-edit]'),toggle=e.target.closest('[data-news-toggle]'),del=e.target.closest('[data-news-delete]');
- if(edit){const x=adminNews.find(v=>String(v.id)===edit.dataset.newsEdit);if(!x)return;$id('newsId').value=x.id;$id('newsTitle').value=x.title||'';$id('newsCategory').value=x.category||'Education News';$id('newsImage').value=x.featured_image_url||'';$id('newsExcerpt').value=x.excerpt||'';$id('newsBody').value=x.body||'';$id('newsPublish').checked=x.status==='published';$id('newsFormTitle').textContent='Edit news article';$id('newsSave').textContent='Save changes';$id('newsCancel').hidden=false;$id('adminNewsForm').scrollIntoView({behavior:'smooth'});return;}
- const x=adminNews.find(v=>String(v.id)===(toggle?.dataset.newsToggle||del?.dataset.newsDelete));if(!x)return;
- if(toggle){const next=x.status==='published'?'draft':'published';const {error}=await supabaseClient.from('posts').update({status:next,published_at:next==='published'?(x.published_at||new Date().toISOString()):null}).eq('id',x.id);if(error)showToast(error.message);else{showToast(next==='published'?'News published.':'News unpublished.');await loadAdminNews();await loadPublicNews();}return;}
- if(del&&confirm(`Delete “${x.title}”? This cannot be undone.`)){const {error}=await supabaseClient.from('posts').delete().eq('id',x.id);if(error)showToast(error.message);else{showToast('News article deleted.');await loadAdminNews();await loadPublicNews();}}
-});
-async function loadPublicNews(){
- const target=$id('publicEducationNews');if(!target||!supabaseClient)return;
- const {data,error}=await supabaseClient.from('posts').select('*').eq('status','published').order('published_at',{ascending:false});
- if(error){console.warn('Education news unavailable:',error.message);return;}const rows=data||[];
- target.innerHTML=rows.length?rows.map(x=>`<article class="published-content-card news-published-card">${x.featured_image_url?`<img src="${escapeHTML(x.featured_image_url)}" alt="" loading="lazy">`:''}<span class="resource-kicker">${escapeHTML(x.category||'EDUCATION NEWS')}</span><h3>${escapeHTML(x.title)}</h3><p>${escapeHTML(x.excerpt||'')}</p><details><summary>Read full update</summary><div class="news-article-body">${escapeHTML(x.body||'').replace(/\n/g,'<br>')}</div></details></article>`).join(''):'<p class="resource-note">No education news has been published yet. Please check again soon.</p>';
-}
-// Extend existing admin initialisation without changing its working book upload flow.
-const _refreshAdminAccess = refreshAdminAccess;
-refreshAdminAccess = async function(user){await _refreshAdminAccess(user);if(user&&currentAdminUser&&adminWorkspace&&!adminWorkspace.hidden){fillPastPaperOptions();await Promise.all([loadAdminPastPapers(),loadAdminNews()]);}};
-if(supabaseClient){loadPublicPastPapers();loadPublicNews();}
