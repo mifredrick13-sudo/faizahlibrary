@@ -186,15 +186,15 @@ renderBooks();
 
 // FAIZAH learning tools: local-only preview interactions. No personal data is uploaded.
 const savedKey = "fdl_saved_resources_v1";
-function getSaved(){try{return JSON.parse(localStorage.getItem(savedKey)||"[]")}catch{return []}}
-function updateStudentPanel(){const saved=getSaved();const summary=document.getElementById("learningSummary");const bar=document.getElementById("readingProgressBar");const label=document.getElementById("readingProgressLabel");if(!summary)return;summary.textContent=saved.length?`You have saved ${saved.length} resource${saved.length===1?"":"s"} on this device. Keep exploring and return to your favourites.`:"You have not saved any resources yet. Explore the library and start building your reading list.";bar.style.width=Math.min(saved.length*10,100)+"%";label.textContent=`${saved.length} resource${saved.length===1?"":"s"} saved on this device`;document.querySelectorAll("[data-save]").forEach(btn=>{const active=saved.includes(Number(btn.dataset.save));btn.textContent=active?"♥ Saved":"♡ Save";btn.classList.toggle("is-saved",active)})}
+function getSaved(){try{const saved=JSON.parse(localStorage.getItem(savedKey)||"[]");return Array.isArray(saved)?saved.map(String):[]}catch{return []}}
+function updateStudentPanel(){const saved=getSaved();const summary=document.getElementById("learningSummary");const bar=document.getElementById("readingProgressBar");const label=document.getElementById("readingProgressLabel");if(!summary)return;summary.textContent=saved.length?`You have saved ${saved.length} resource${saved.length===1?"":"s"} on this device. Keep exploring and return to your favourites.`:"You have not saved any resources yet. Explore the library and start building your reading list.";bar.style.width=Math.min(saved.length*10,100)+"%";label.textContent=`${saved.length} resource${saved.length===1?"":"s"} saved on this device`;document.querySelectorAll("[data-save]").forEach(btn=>{const active=saved.includes(String(btn.dataset.save));btn.textContent=active?"♥ Saved":"♡ Save";btn.classList.toggle("is-saved",active)})}
 function getBookPublicUrl(book){
   const cfg=window.FDL_SUPABASE_CONFIG||{};
   if(!cfg.url||!cfg.url.startsWith("https://")) return null;
   const bucket=cfg.booksBucket||"fdl-books";
   return `${cfg.url.replace(/\/$/,"")}/storage/v1/object/public/${encodeURIComponent(bucket)}/${book.url.split("/").map(encodeURIComponent).join("/")}`;
 }
-bookShelves.addEventListener("click",event=>{const readBtn=event.target.closest("[data-read]");if(readBtn){const book=sampleBooks.find(item=>item.id===Number(readBtn.dataset.read));if(book){const pdfUrl=getBookPublicUrl(book);if(!pdfUrl){showToast("Book storage is not configured yet.");return;}document.getElementById("bookReaderTitle").textContent=book.title;document.getElementById("bookReaderFrame").src=pdfUrl;document.getElementById("bookReaderDownload").dataset.url=pdfUrl;document.getElementById("bookReaderDownload").dataset.filename=book.url.split("/").pop();document.getElementById("bookReaderBackdrop").hidden=false;}return;}const btn=event.target.closest("[data-save]");if(!btn)return;const id=Number(btn.dataset.save);let saved=getSaved();saved=saved.includes(id)?saved.filter(item=>item!==id):[...saved,id];localStorage.setItem(savedKey,JSON.stringify(saved));updateStudentPanel();showToast(saved.includes(id)?"Resource saved on this device.":"Resource removed from your saved list.")});
+bookShelves.addEventListener("click",event=>{const readBtn=event.target.closest("[data-read]");if(readBtn){const book=sampleBooks.find(item=>String(item.id)===String(readBtn.dataset.read));if(book){const pdfUrl=getBookPublicUrl(book);if(!pdfUrl){showToast("Book storage is not configured yet.");return;}document.getElementById("bookReaderTitle").textContent=book.title;document.getElementById("bookReaderFrame").src=pdfUrl;document.getElementById("bookReaderDownload").dataset.url=pdfUrl;document.getElementById("bookReaderDownload").dataset.filename=book.url.split("/").pop();document.getElementById("bookReaderBackdrop").hidden=false;}return;}const btn=event.target.closest("[data-save]");if(!btn)return;const id=String(btn.dataset.save);let saved=getSaved();saved=saved.includes(id)?saved.filter(item=>item!==id):[...saved,id];localStorage.setItem(savedKey,JSON.stringify(saved));updateStudentPanel();showToast(saved.includes(id)?"Resource saved on this device.":"Resource removed from your saved list.")});
 document.getElementById("bookReaderDownload").addEventListener("click",async event=>{event.preventDefault();const link=event.currentTarget,url=link.dataset.url;if(!url){showToast("Open a textbook first.");return;}const old=link.textContent;link.textContent="Preparing PDF…";try{const response=await fetch(url);if(!response.ok)throw new Error("The PDF could not be retrieved.");const blob=await response.blob();const objectUrl=URL.createObjectURL(blob);const a=document.createElement("a");a.href=objectUrl;a.download=link.dataset.filename||"faizah-textbook.pdf";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);}catch(error){showToast("Download failed. Please check that the PDF has been uploaded to FAIZAH Storage.");}finally{link.textContent=old;}});
 
 // Live catalogue and private administrator book manager.
@@ -213,29 +213,90 @@ function publicStorageUrl(path) {
 }
 function safeFileName(name) { return String(name || "file").normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").replace(/^-+|-+$/g,"").slice(-100) || "file"; }
 async function loadLiveCatalogue() {
-  if (!supabaseClient) return;
-  const { data, error } = await supabaseClient.from("resources").select("*").eq("resource_type", "book").eq("status", "published");
-  if (error) { console.warn("FAIZAH catalogue could not load from Supabase:", error.message); return; }
-  const [levelsRes, subjectsRes, classesRes] = await Promise.all([
-    supabaseClient.from("education_levels").select("*"),
-    supabaseClient.from("subjects").select("*"),
-    supabaseClient.from("classes").select("*")
-  ]);
-  const levels = levelsRes.data || [], subjects = subjectsRes.data || [], classes = classesRes.data || [];
-  const byId = (items,id) => items.find(item => String(item.id) === String(id));
-  sampleBooks = (data || []).map(row => {
-    const levelRow = byId(levels,row.level_id), subjectRow = byId(subjects,row.subject_id), classRow = byId(classes,row.class_id);
-    const level = fieldValue(levelRow,["name","title"]) || "Other";
-    const subject = fieldValue(subjectRow,["name","title"]) || "General";
-    const className = fieldValue(classRow,["name","title"]) || (level === "Primary" || level === "Secondary" ? "All classes" : "Subject shelf");
-    const storagePath = row.storage_path || "";
-    return {id:row.id,title:row.title,level,className,classCode:className,subject,author:row.author || "",type:"Digital book",tone:"linear-gradient(135deg,#477b83,#244c5a)",description:row.description || "",url:storagePath,license:row.license_name || "Licence not specified",cover:row.cover_image_url || "",status:row.status};
-  }).filter(book => book.url);
-  const currentSubject = subjectFilter.value;
-  const subjectNames = [...new Set(sampleBooks.map(book => book.subject))].sort();
-  subjectFilter.innerHTML = '<option value="">All subjects</option>' + subjectNames.map(name => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join("");
-  subjectFilter.value = subjectNames.includes(currentSubject) ? currentSubject : "";
-  renderBooks();
+  if (!supabaseClient) {
+    console.error("FAIZAH catalogue: Supabase client is not initialized.");
+    resultCount.textContent = "Catalogue unavailable: Supabase connection is not initialized.";
+    emptyState.hidden = false;
+    return;
+  }
+
+  resultCount.textContent = "Loading published books...";
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("resources")
+      .select("*")
+      .eq("resource_type", "book")
+      .eq("status", "published");
+
+    if (error) throw error;
+
+    const [levelsRes, subjectsRes, classesRes] = await Promise.all([
+      supabaseClient.from("education_levels").select("*"),
+      supabaseClient.from("subjects").select("*"),
+      supabaseClient.from("classes").select("*")
+    ]);
+
+    if (levelsRes.error) console.warn("FAIZAH education levels could not load:", levelsRes.error.message);
+    if (subjectsRes.error) console.warn("FAIZAH subjects could not load:", subjectsRes.error.message);
+    if (classesRes.error) console.warn("FAIZAH classes could not load:", classesRes.error.message);
+
+    const levels = levelsRes.data || [];
+    const subjects = subjectsRes.data || [];
+    const classes = classesRes.data || [];
+    const byId = (items, id) => items.find(item => String(item.id) === String(id));
+
+    sampleBooks = (data || []).map(row => {
+      const levelRow = byId(levels, row.level_id);
+      const subjectRow = byId(subjects, row.subject_id);
+      const classRow = byId(classes, row.class_id);
+      const level = fieldValue(levelRow, ["name", "title"]) || "Other";
+      const subject = fieldValue(subjectRow, ["name", "title"]) || "General";
+      const className = fieldValue(classRow, ["name", "title"]) ||
+        (level === "Primary" || level === "Secondary" ? "All classes" : "Subject shelf");
+      const storagePath = row.storage_path || "";
+
+      return {
+        id: row.id,
+        title: row.title,
+        level,
+        className,
+        classCode: className,
+        subject,
+        author: row.author || "",
+        type: "Digital book",
+        tone: "linear-gradient(135deg,#477b83,#244c5a)",
+        description: row.description || "",
+        url: storagePath,
+        license: row.license_name || "Licence not specified",
+        cover: row.cover_image_url || "",
+        status: row.status
+      };
+    }).filter(book => book.url);
+
+    const currentSubject = subjectFilter.value;
+    const subjectNames = [...new Set(sampleBooks.map(book => book.subject))].sort();
+    subjectFilter.innerHTML = '<option value="">All subjects</option>' +
+      subjectNames.map(name => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join("");
+    subjectFilter.value = subjectNames.includes(currentSubject) ? currentSubject : "";
+
+    renderBooks();
+
+    console.info("FAIZAH catalogue load complete:", {
+      publishedRowsReturned: (data || []).length,
+      booksWithStoragePaths: sampleBooks.length
+    });
+
+    if ((data || []).length > 0 && sampleBooks.length === 0) {
+      resultCount.textContent = `Supabase returned ${(data || []).length} published book(s), but none had a storage path.`;
+    }
+  } catch (error) {
+    console.error("FAIZAH catalogue loading failed:", error);
+    sampleBooks = [];
+    bookShelves.innerHTML = "";
+    resultCount.textContent = `Catalogue error: ${error.message || "Unknown Supabase error"}`;
+    emptyState.hidden = false;
+  }
 }
 async function refreshAdminAccess(user) {
   currentAdminUser = user;
@@ -260,6 +321,7 @@ async function refreshAdminAccess(user) {
   adminStatus.textContent = `Administrator access confirmed for ${user.email}.`;
   adminWorkspace.hidden = false;
   await loadAdminOptions();
+  await loadAdminResources();
 }
 async function loadAdminOptions() {
   // Load each curriculum table independently so one failed query does not
@@ -284,18 +346,11 @@ async function loadAdminOptions() {
   adminSubjects = subjectsResult.error ? [] : (subjectsResult.data || []);
   adminClasses = classesResult.error ? [] : (classesResult.data || []);
 
-  
-  // Author, publisher and licence fields are optional.
-  [
-    "adminAuthor",
-    "adminPublisher",
-    "adminLicense",
-    "pastPaperLicense"
-  ].forEach(id => {
+  // The licence/permission field is optional on both publishing forms.
+  ["adminLicense", "pastPaperLicense"].forEach(id => {
     const field = document.getElementById(id);
     if (field) field.required = false;
   });
-
 
   // Subject is available in both forms, but remains optional so a resource
   // can still be saved if its subject is not yet in the curriculum list.
