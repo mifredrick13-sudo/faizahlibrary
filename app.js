@@ -260,7 +260,6 @@ async function refreshAdminAccess(user) {
   adminStatus.textContent = `Administrator access confirmed for ${user.email}.`;
   adminWorkspace.hidden = false;
   await loadAdminOptions();
-  await loadAdminResources();
 }
 async function loadAdminOptions() {
   // Load each curriculum table independently so one failed query does not
