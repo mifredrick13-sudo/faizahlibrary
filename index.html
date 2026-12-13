@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b46">
+  <meta name="description" content="FAIZAH Digital Library — discover educational books and learning resources from nursery to university in Malawi.">
+  <title>FAIZAH Digital Library | Knowledge for Every Generation</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/fdl-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="announcement">A home for knowledge, learning and discovery <span>•</span> Starting with Malawi</div>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="FAIZAH Digital Library home">
+      <span class="brand-mark">F<span>✦</span></span>
+      <span class="brand-name">FAIZAH<small>DIGITAL LIBRARY</small></span>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <nav class="main-nav" id="mainNav">
+      <a href="#library">Explore library</a>
+      <a href="#past-papers">Past papers</a>
+      <a href="#student-centre">Student centre</a>
+      <a href="#practice">Practice</a>
+      <a href="#teachers">For teachers</a>
+      <a href="#how">How it works</a>
+      <a href="#news">Learning hub</a>
+      <a href="#education-news">Education news</a>
+      <a href="#donate">Donate</a>
+      <a href="#about">About</a>
+      <a href="#adminLibrary" id="adminNavLink" hidden>Admin library</a>
+    </nav>
+    <div class="header-actions">
+      <button class="btn btn-outline btn-small" id="loginBtn">Log in</button>
+      <button class="btn btn-gold btn-small" id="registerBtn">Join free</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-content">
+        <div class="eyebrow"><span class="eyebrow-line"></span> MALAWI'S DIGITAL LEARNING LIBRARY</div>
+        <h1>Knowledge has<br><em>no limits.</em></h1>
+        <p class="hero-copy">Discover books, explore subjects and unlock knowledge — from the first steps of learning to university study.</p>
+        <form class="hero-search" id="heroSearch">
+          <span class="search-icon">⌕</span>
+          <input id="heroSearchInput" type="search" placeholder="Search books, subjects, classes..." aria-label="Search the library">
+          <button type="submit">Search <span>→</span></button>
+        </form>
+        <div class="hero-note"><span class="note-dot"></span> Browse the public catalogue without an account</div>
+      </div>
+      <div class="hero-art" aria-label="Decorative stack of books">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="floating-label label-top">A WORLD OF KNOWLEDGE</div>
+        <div class="book-stack">
+          <div class="book book-back"><span>DISCOVER</span><b>THE WORLD</b></div>
+          <div class="book book-middle"><span>LEARN</span><b>EVERY DAY</b></div>
+          <div class="book book-front"><small>FAIZAH COLLECTION</small><strong>THE<br>POWER OF<br>KNOWLEDGE</strong><i>READ • GROW • ACHIEVE</i></div>
+        </div>
+        <div class="floating-label label-bottom">READ. GROW. ACHIEVE.</div>
+        <div class="spark spark-one">✦</div><div class="spark spark-two">✧</div>
+      </div>
+    </section>
+
+    <section class="stats-strip" aria-label="Library features">
+      <div><strong>01</strong><span>One organised library</span></div>
+      <div><strong>02</strong><span>Primary to university</span></div>
+      <div><strong>03</strong><span>Search by standard, form or subject</span></div>
+      <div><strong>04</strong><span>Learn at your own pace</span></div>
+    </section>
+
+    <section class="section library-section" id="library">
+      <div class="section-heading">
+        <div><div class="eyebrow dark-eyebrow">FIND YOUR NEXT BOOK</div><h2>Explore the <em>library.</em></h2></div>
+        <p>Choose your learning level to discover the shelves and resources made for your studies.</p>
+      </div>
+      <div class="level-grid" id="levelGrid">
+        <button class="level-card level-nursery active" data-level="all"><span class="level-icon">✿</span><span class="level-number">01 / COMPLETE COLLECTION</span><strong>All levels</strong><small>Explore the full catalogue</small><span class="card-arrow">↗</span></button>
+        <button class="level-card" data-level="Primary"><span class="level-icon">▤</span><span class="level-number">02 / STANDARDS 1–8</span><strong>Primary</strong><small>Browse by standard and subject</small><span class="card-arrow">↗</span></button>
+        <button class="level-card" data-level="Secondary"><span class="level-icon">⌑</span><span class="level-number">03 / FORMS 1–4</span><strong>Secondary</strong><small>Browse by form and subject</small><span class="card-arrow">↗</span></button>
+        <button class="level-card" data-level="College"><span class="level-icon">⌘</span><span class="level-number">04 / COLLEGE</span><strong>College</strong><small>Organised by subject</small><span class="card-arrow">↗</span></button>
+        <button class="level-card" data-level="University"><span class="level-icon">✧</span><span class="level-number">05 / UNIVERSITY</span><strong>University</strong><small>Organised by subject</small><span class="card-arrow">↗</span></button>
+      </div>
+    </section>
+
+    <section class="catalogue-section" id="catalogue">
+      <div class="section catalogue-inner">
+        <div class="section-heading catalogue-heading">
+          <div><div class="eyebrow dark-eyebrow">THE DIGITAL SHELVES</div><h2>Find what you <em>need.</em></h2></div>
+          <span class="demo-label">OPEN ACCESS COLLECTION</span>
+        </div>
+        <div class="shelf-intro"><strong>Browse subject shelves</strong><span>Choose a subject to see its books. Primary books are organised by Standard 1–8, secondary books by Form 1–4, and college and university books by subject.</span></div>
+        <nav class="subject-shelf-nav" id="subjectShelfNav" aria-label="Browse book shelves"></nav>
+        <div class="filter-bar">
+          <label class="filter-search"><span>⌕</span><input id="catalogueSearch" type="search" placeholder="Search title, subject or author..."></label>
+          <select id="levelFilter" aria-label="Filter by education level"><option value="">All levels</option><option>Primary</option><option>Secondary</option><option>College</option><option>University</option></select>
+          <select id="subjectFilter" aria-label="Filter by subject"><option value="">All subjects</option></select>
+          <select id="classFilter" aria-label="Filter by standard or form"><option value="">All standards / forms</option><optgroup label="Primary standards"><option value="Standard 1">Standard 1</option><option value="Standard 2">Standard 2</option><option value="Standard 3">Standard 3</option><option value="Standard 4">Standard 4</option><option value="Standard 5">Standard 5</option><option value="Standard 6">Standard 6</option><option value="Standard 7">Standard 7</option><option value="Standard 8">Standard 8</option></optgroup><optgroup label="Secondary forms"><option value="Form 1">Form 1</option><option value="Form 2">Form 2</option><option value="Form 3">Form 3</option><option value="Form 4">Form 4</option></optgroup></select>
+        </div>
+        <div class="catalogue-meta"><span id="resultCount">0 books in the collection</span><span>Primary: Standards 1–8 · Secondary: Forms 1–4 · College and University: subject shelves.</span></div>
+        <div id="bookShelves" class="book-shelves"></div>
+        <div class="empty-state" id="emptyState" hidden><div>⌕</div><h3>The library is being stocked</h3><p>No books have been published yet. FAIZAH will display books here after an administrator uploads and publishes them.</p></div>
+        <p class="catalogue-disclaimer">FAIZAH Digital Library publishes books selected and uploaded by its authorised administrators. The catalogue starts empty; each book will be added after its permission or licence has been checked.</p>
+      </div>
+    </section>
+
+
+    <section class="admin-library-section section" id="adminLibrary" hidden>
+      <div class="section-heading"><div><div class="eyebrow dark-eyebrow">PRIVATE ADMIN WORKSPACE</div><h2>Manage the <em>library.</em></h2></div><p>Only an authorised FAIZAH administrator can upload and manage books.</p></div>
+      <div class="admin-status" id="adminStatus" role="status">Checking administrator access…</div>
+      <div class="admin-workspace" id="adminWorkspace" hidden>
+        <form class="admin-book-form" id="adminBookForm">
+          <h3 id="adminFormTitle">Upload a new book</h3>
+          <input type="hidden" id="adminBookId">
+          <label>Book title<input id="adminTitle" required maxlength="180" placeholder="Enter the book title"></label>
+          <div class="form-row"><label>Author<input id="adminAuthor" maxlength="160" placeholder="Author's name"></label><label>Publisher<input id="adminPublisher" maxlength="160" placeholder="Publisher"></label></div>
+          <label>Description<textarea id="adminDescription" rows="3" maxlength="1200" placeholder="A short description of the book"></textarea></label>
+          <div class="form-row"><label>Education level<select id="adminLevel" required><option value="">Choose level</option></select></label><label>Subject<select id="adminSubject" required><option value="">Choose subject</option></select></label></div>
+          <label id="adminClassWrap">Standard or form (where applicable)<select id="adminClass"><option value="">No class / subject shelf</option></select></label>
+          <div class="form-row"><label>PDF book file <input id="adminPdf" type="file" accept="application/pdf,.pdf"></label><label>Cover image (optional)<input id="adminCover" type="file" accept="image/*"></label></div>
+          <div class="form-row"><label>Licence / permission<input id="adminLicense" required maxlength="220" placeholder="e.g. Author permission, CC BY 4.0"></label><label>Licence URL (optional)<input id="adminLicenseUrl" type="url" placeholder="https://..."></label></div>
+          <label>Attribution (optional)<input id="adminAttribution" maxlength="500" placeholder="Credit the author or rights holder"></label>
+          <label class="admin-publish-toggle"><input id="adminPublish" type="checkbox"> Publish immediately after saving</label>
+          <div class="admin-form-actions"><button class="btn btn-gold" id="adminSaveBtn" type="submit">Upload book</button><button class="btn btn-outline" id="adminCancelEdit" type="button" hidden>Cancel editing</button></div>
+          <p class="privacy-note">Only upload PDFs and covers that you own or are authorised to redistribute. Files are stored in the public fdl-books bucket so published books can be read by learners.</p>
+        </form>
+        <div class="admin-book-list"><div class="admin-list-heading"><h3>Uploaded books</h3><button type="button" class="btn btn-outline btn-small" id="adminRefresh">Refresh</button></div><div id="adminBookRows">Loading your books…</div></div>
+      </div>
+    </section>
+
+    <section class="past-papers-section section" id="past-papers">
+      <div class="section-heading"><div><div class="eyebrow dark-eyebrow">FAIZAH RESOURCE COLLECTION</div><h2>Past papers & <em>revision materials.</em></h2></div><p>FAIZAH will publish examination resources here only after checking ownership, permission and redistribution rights.</p></div>
+      <div class="resource-note"><strong>Collection in preparation.</strong> No third-party past-paper websites are linked from this section. We will add materials as permissions are confirmed.</div>
+    </section>
+
+    <section class="feature-section section" id="how">
+      <div class="feature-copy"><div class="eyebrow">A BETTER WAY TO LEARN</div><h2>Your learning journey,<br><em>all in one place.</em></h2><p>FAIZAH is designed to make educational resources easier to discover and organise. Browse freely, then create an account when you want to save your learning journey.</p><a class="text-link" href="#library">Explore the shelves <span>→</span></a></div>
+      <div class="feature-list">
+        <article><span>01</span><div><h3>Browse freely</h3><p>Explore public shelves and search the catalogue without registering.</p></div><b>↗</b></article>
+        <article><span>02</span><div><h3>Build your collection</h3><p>Registered learners can save favourites and keep a personal reading list.</p></div><b>↗</b></article>
+        <article><span>03</span><div><h3>Keep your progress</h3><p>Track your reading and return to resources you have been studying.</p></div><b>↗</b></article>
+      </div>
+    </section>
+
+    <section class="learning-hub" id="news">
+      <div class="section hub-inner">
+        <div><div class="eyebrow">THE LEARNING HUB</div><h2>Curiosity is the<br><em>beginning of growth.</em></h2><p>Updates, study guidance and learning resources for the FAIZAH community.</p></div>
+        <div class="hub-card"><span class="hub-card-icon">✦</span><small>FAIZAH COMMUNITY</small><h3>Learning updates</h3><p>Announcements, scholarships and opportunities will be published here after verification by the FAIZAH team.</p></div>
+      </div>
+    </section>
+
+    <section class="donate-section section" id="donate">
+      <div class="section-heading">
+        <div><div class="eyebrow dark-eyebrow">SUPPORT THE MISSION</div><h2>Help knowledge <em>travel further.</em></h2></div>
+        <p>Your voluntary contribution can help FAIZAH expand access to learning resources, maintain the library and support students.</p>
+      </div>
+      <div class="donate-intro"><strong>Every contribution matters.</strong><span>Donations are voluntary. You can choose the amount that works for you.</span></div>
+      <div class="donation-method-grid">
+        <article class="donation-method-card">
+          <div class="donation-method-icon">▣</div>
+          <span class="resource-kicker">MOBILE MONEY</span>
+          <h3>Airtel Money & TNM Mpamba</h3>
+          <p>We are preparing verified receiving details for both mobile money networks. Contact us to request the current donation instructions.</p>
+          <a class="donation-action" href="https://wa.me/265992214400?text=Hello%20FAIZAH%20Digital%20Library%2C%20I%20would%20like%20to%20donate%20via%20Airtel%20Money%20or%20TNM%20Mpamba.%20Please%20send%20me%20the%20verified%20payment%20details." target="_blank" rel="noopener noreferrer">Request mobile money details ↗</a>
+        </article>
+        <article class="donation-method-card">
+          <div class="donation-method-icon">▤</div>
+          <span class="resource-kicker">BANK TRANSFER</span>
+          <h3>Support by bank transfer</h3>
+          <p>Bank name, account name, account number and branch details will be published after the receiving account is confirmed.</p>
+          <a class="donation-action" href="https://wa.me/265992214400?text=Hello%20FAIZAH%20Digital%20Library%2C%20I%20would%20like%20to%20support%20the%20library%20by%20bank%20transfer.%20Please%20send%20me%20the%20verified%20bank%20details." target="_blank" rel="noopener noreferrer">Request bank details ↗</a>
+        </article>
+      </div>
+      <div class="donation-transparency"><strong>Our commitment</strong><p>We will publish only verified payment details, explain how contributions support the library, and provide a way to contact us about donation records. Never send your mobile money PIN, banking password or one-time verification code to anyone.</p></div>
+    </section>
+
+
+    <section class="student-section section" id="student-centre">
+      <div class="section-heading"><div><div class="eyebrow dark-eyebrow">YOUR PERSONAL LEARNING SPACE</div><h2>Student <em>centre.</em></h2></div><p>Keep track of your learning on this device. A secure account will later allow progress to sync across devices.</p></div>
+      <div class="student-dashboard">
+        <article class="student-panel"><span class="resource-kicker">MY LEARNING SNAPSHOT</span><h3>Welcome to your study space</h3><p id="learningSummary">You have not saved any resources yet. Explore the library and start building your reading list.</p><div class="progress-track"><span id="readingProgressBar"></span></div><small id="readingProgressLabel">0 resources saved on this device</small><button class="btn btn-gold" id="clearProgressBtn" type="button">Clear local progress</button></article>
+        <article class="student-panel"><span class="resource-kicker">QUICK ACTIONS</span><div class="quick-actions"><a href="#library">Browse books <b>↗</b></a><a href="#practice">Take a practice quiz <b>↗</b></a><a href="#original-materials">Explore study materials <b>↗</b></a><a href="#past-papers">Find past-paper sources <b>↗</b></a></div><p class="privacy-note">This preview stores saved-resource counts only in your browser. It does not create an account or upload your activity.</p></article>
+      </div>
+    </section>
+
+    <section class="practice-section section" id="practice">
+      <div class="section-heading"><div><div class="eyebrow dark-eyebrow">LEARN BY DOING</div><h2>Practice & <em>test yourself.</em></h2></div><p>Try this short sample quiz. More subjects, question banks and teacher-created assessments can be added as authorised content becomes available.</p></div>
+      <div class="quiz-card"><div class="quiz-top"><span class="resource-kicker">SAMPLE SCIENCE QUIZ</span><span id="quizCounter">Question 1 of 3</span></div><h3 id="quizQuestion">Which process do green plants use to make their food?</h3><div class="quiz-options" id="quizOptions"></div><div class="quiz-feedback" id="quizFeedback" aria-live="polite"></div><div class="quiz-controls"><button class="btn btn-outline" id="quizReset" type="button">Restart quiz</button><button class="btn btn-gold" id="quizNext" type="button" disabled>Next question</button></div></div>
+    </section>
+
+    <section class="teacher-section section" id="teachers">
+      <div class="section-heading"><div><div class="eyebrow dark-eyebrow">FOR EDUCATORS & SCHOOLS</div><h2>Teach, share & <em>inspire.</em></h2></div><p>FAIZAH plans to support educators with resource sharing, classroom activities and school partnerships.</p></div>
+      <div class="teacher-grid"><article class="teacher-card"><span class="teacher-symbol">✎</span><h3>Share a resource</h3><p>Suggest a worksheet, lesson guide or openly licensed learning resource for review by the library team.</p></article><article class="teacher-card"><span class="teacher-symbol">▣</span><h3>Build a class quiz</h3><p>Teacher accounts will be able to prepare quizzes, share assignments and review learner results.</p></article><article class="teacher-card"><span class="teacher-symbol">♧</span><h3>Partner with FAIZAH</h3><p>Schools and educators can discuss digital library access, training and educational partnerships.</p></article></div>
+      <form class="teacher-form" id="teacherForm"><h3>Suggest a learning resource</h3><div class="form-row"><label>Resource title<input name="title" required placeholder="e.g. Standard 6 Mathematics revision"></label><label>Subject<input name="subject" required placeholder="e.g. Mathematics"></label></div><label>Resource link (optional)<input name="url" type="url" placeholder="https://..."></label><label>Why should we include it?<textarea name="reason" rows="3" placeholder="Tell us about the resource and its permission or licence status."></textarea></label><button class="btn btn-gold" type="submit">Submit suggestion</button><p class="privacy-note">Preview only: this form does not upload or send information. A reviewed submission system will be connected later.</p></form>
+    </section>
+
+    <section class="original-section section" id="original-materials">
+      <div class="section-heading"><div><div class="eyebrow dark-eyebrow">CREATED FOR LEARNING</div><h2>FAIZAH study <em>materials.</em></h2></div><p>Original sample activities to help learners practise. These are starter examples, not official examination papers or curriculum-approved publications.</p></div>
+      <div class="materials-grid"><article class="material-card"><span class="resource-kicker">MATHEMATICS · PRACTICE</span><h3>Fractions: quick revision</h3><p>Practise equivalent fractions, addition and simplification with a short printable activity.</p><button class="text-action" data-material="fractions" type="button">Open activity ↗</button></article><article class="material-card"><span class="resource-kicker">SCIENCE · REVISION</span><h3>Living things: key ideas</h3><p>Review cells, life processes and the differences between plants and animals.</p><button class="text-action" data-material="living" type="button">Open activity ↗</button></article><article class="material-card"><span class="resource-kicker">ENGLISH · SKILLS</span><h3>Reading comprehension</h3><p>Read a short original passage and answer questions about meaning and vocabulary.</p><button class="text-action" data-material="reading" type="button">Open activity ↗</button></article></div>
+    </section>
+
+    <section class="news-section section" id="education-news">
+      <div class="section-heading"><div><div class="eyebrow dark-eyebrow">FAIZAH UPDATES</div><h2>Education news & <em>opportunities.</em></h2></div><p>Verified announcements and opportunities will appear here when the FAIZAH editorial desk is active.</p></div>
+      <p class="resource-note">No external news or resource websites are linked in this section.</p>
+    </section>
+
+    <section class="assistant-section section" id="study-assistant">
+      <div class="assistant-copy"><div class="eyebrow">YOUR STUDY COMPANION</div><h2>Ask. Explore.<br><em>Understand.</em></h2><p>Try the FAIZAH Study Assistant preview for simple study guidance and revision ideas.</p><p class="assistant-disclaimer">This is a basic offline demonstration, not a connected AI service. It does not send questions to an AI provider. A real AI tutor will require a secure backend, moderation, source checking and an operating budget.</p></div>
+      <div class="assistant-box"><div class="assistant-heading"><span class="assistant-avatar">F✦</span><div><strong>FAIZAH Study Assistant</strong><small>Learning helper · Preview</small></div></div><div class="assistant-message" id="assistantReply">Hello! Choose a topic below and I'll suggest a simple way to study it.</div><form id="assistantForm"><label for="assistantTopic">What would you like help studying?</label><input id="assistantTopic" placeholder="e.g. photosynthesis, fractions, essay writing" required><button class="btn btn-gold" type="submit">Get study guidance</button></form></div>
+    </section>
+
+    <section class="app-section section" id="mobile-app"><div><div class="eyebrow dark-eyebrow">LEARN ON THE GO</div><h2>Take FAIZAH <em>with you.</em></h2><p>The website is being prepared as an installable Progressive Web App (PWA). On supported phones, visitors can add it to their home screen. This is not yet a Play Store or App Store application.</p></div><div class="app-badge"><span>F✦</span><strong>FAIZAH Digital Library</strong><small>Installable web experience</small></div></section>
+
+    <div class="content-modal" id="contentModal" hidden><div class="content-modal-panel" role="dialog" aria-modal="true" aria-labelledby="contentModalTitle"><button id="contentModalClose" class="modal-close" type="button" aria-label="Close">×</button><div class="eyebrow dark-eyebrow">FAIZAH ORIGINAL MATERIAL</div><h2 id="contentModalTitle"></h2><div id="contentModalBody"></div><button class="btn btn-gold" id="printMaterial" type="button">Print / save as PDF</button></div></div>
+
+    <section class="about-section section" id="about">
+      <div class="about-mark">F<span>✦</span></div>
+      <div><div class="eyebrow dark-eyebrow">OUR PURPOSE</div><h2>Knowledge for<br><em>every generation.</em></h2><p>FAIZAH Digital Library is an educational library project beginning with Malawi. Our goal is to make it easier for learners, educators and curious minds to find trustworthy learning materials in one organised place.</p></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-top"><a class="brand brand-light" href="#"><span class="brand-mark">F<span>✦</span></span><span class="brand-name">FAIZAH<small>DIGITAL LIBRARY</small></span></a><p>Knowledge for Every Generation.</p><div class="footer-contact"><a href="mailto:fdigitallibrary@gmail.com">Email: fdigitallibrary@gmail.com</a><a href="https://wa.me/265992214400" target="_blank" rel="noopener noreferrer">WhatsApp: +265 992 214 400</a></div></div>
+    <div class="footer-bottom"><span><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></span><span>© <span id="year"></span> FAIZAH Digital Library</span><span>Starting with Malawi · Built for learning</span></div>
+  </footer>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" id="modalClose" aria-label="Close">×</button>
+      <div class="modal-brand">F<span>✦</span></div>
+      <div class="eyebrow dark-eyebrow">YOUR LEARNING JOURNEY</div>
+      <h2 id="modalTitle">Join the library</h2>
+      <p id="modalDescription">Create an account or sign in to your FAIZAH learning space.</p>
+      <form id="authForm">
+        <label id="fullNameField">Full name<input id="authFullName" type="text" autocomplete="name" placeholder="Your full name"></label>
+        <label>Email address<input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+        <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters" required></label>
+        <button class="btn btn-gold" id="authSubmit" type="submit">Create account</button>
+      </form>
+      <p class="modal-footnote" id="authSwitchText">Already registered? <button type="button" class="text-button" id="authSwitch">Sign in</button></p>
+      <p class="modal-footnote">Use a password you do not use elsewhere. Email confirmation may be required.</p>
+    </section>
+  </div>
+  <div class="reader-backdrop" id="bookReaderBackdrop" hidden>
+    <section class="reader-panel" role="dialog" aria-modal="true" aria-labelledby="bookReaderTitle">
+      <div class="reader-toolbar"><strong id="bookReaderTitle">Read textbook</strong><div><a id="bookReaderDownload" href="#" download>Download PDF</a><button type="button" id="bookReaderClose" aria-label="Close reader">×</button></div></div>
+      <iframe id="bookReaderFrame" title="Textbook PDF reader" src="about:blank"></iframe>
+      <p class="reader-note">The textbook is displayed inside FAIZAH from its configured book storage. The page stays open while you read.</p>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>document.getElementById("bookReaderClose").addEventListener("click",()=>{document.getElementById("bookReaderBackdrop").hidden=true;document.getElementById("bookReaderFrame").src="about:blank";});document.getElementById("bookReaderBackdrop").addEventListener("click",e=>{if(e.target.id==="bookReaderBackdrop"){document.getElementById("bookReaderBackdrop").hidden=true;document.getElementById("bookReaderFrame").src="about:blank";}});</script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js"></script>
+  <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
+</body>
+</html>

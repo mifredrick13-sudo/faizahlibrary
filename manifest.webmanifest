@@ -1,0 +1,11 @@
+{
+  "name": "FAIZAH Digital Library",
+  "short_name": "FAIZAH Library",
+  "description": "A Malawi-first digital learning library.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f2ea",
+  "theme_color": "#102b46",
+  "icons": [{"src":"assets/fdl-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
