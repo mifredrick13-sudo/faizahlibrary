@@ -229,7 +229,7 @@ async function loadLiveCatalogue() {
     const subject = fieldValue(subjectRow,["name","title"]) || "General";
     const className = fieldValue(classRow,["name","title"]) || (level === "Primary" || level === "Secondary" ? "All classes" : "Subject shelf");
     const storagePath = row.storage_path || "";
-    return {id:row.id,title:row.title,level,className,classCode:className,subject,author:row.author || "",type:"Digital book",tone:"linear-gradient(135deg,#477b83,#244c5a)",description:row.description || "",url:storagePath,license:row.license_name || "Permission recorded",cover:row.cover_image_url || "",status:row.status};
+    return {id:row.id,title:row.title,level,className,classCode:className,subject,author:row.author || "",type:"Digital book",tone:"linear-gradient(135deg,#477b83,#244c5a)",description:row.description || "",url:storagePath,license:row.license_name || "Licence not specified",cover:row.cover_image_url || "",status:row.status};
   }).filter(book => book.url);
   const currentSubject = subjectFilter.value;
   const subjectNames = [...new Set(sampleBooks.map(book => book.subject))].sort();
@@ -263,20 +263,87 @@ async function refreshAdminAccess(user) {
   await loadAdminResources();
 }
 async function loadAdminOptions() {
-  const [l,s,c] = await Promise.all([
-    supabaseClient.from("education_levels").select("*"),
-    supabaseClient.from("subjects").select("*"),
-    supabaseClient.from("classes").select("*")
+  // Load each curriculum table independently so one failed query does not
+  // prevent the other dropdowns from being populated.
+  const [levelsResult, subjectsResult, classesResult] = await Promise.all([
+    supabaseClient.from("education_levels").select("id,name").order("sort_order", { ascending: true }),
+    supabaseClient.from("subjects").select("id,name").order("name", { ascending: true }),
+    supabaseClient.from("classes").select("id,level_id,name,sort_order").order("sort_order", { ascending: true })
   ]);
-  if (l.error || s.error || c.error) { adminStatus.textContent = "Could not load education levels, subjects or classes. Check table read permissions."; return; }
-  adminLevels=l.data||[]; adminSubjects=s.data||[]; adminClasses=c.data||[];
-  const levelSelect=document.getElementById("adminLevel"), subjectSelect=document.getElementById("adminSubject"), classSelect=document.getElementById("adminClass");
-  levelSelect.innerHTML='<option value="">Choose level</option>'+adminLevels.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(fieldValue(x,["name","title"]))}</option>`).join("");
-  subjectSelect.innerHTML='<option value="">Choose subject</option>'+adminSubjects.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(fieldValue(x,["name","title"]))}</option>`).join("");
-  classSelect.innerHTML='<option value="">No class / subject shelf</option>'+adminClasses.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(fieldValue(x,["name","title"]))}</option>`).join("");
-  levelSelect.onchange=()=>{const selected=adminLevels.find(x=>String(x.id)===levelSelect.value);const name=String(fieldValue(selected,["name","title"])).toLowerCase();const applicable=name.includes("primary")||name.includes("secondary");document.getElementById("adminClassWrap").hidden=!applicable;classSelect.value="";};
-  levelSelect.dispatchEvent(new Event("change"));
+
+  const levelSelects = [
+    { level: document.getElementById("adminLevel"), subject: document.getElementById("adminSubject"), classSelect: document.getElementById("adminClass"), classWrap: document.getElementById("adminClassWrap") },
+    { level: document.getElementById("pastPaperLevel"), subject: document.getElementById("pastPaperSubject"), classSelect: document.getElementById("pastPaperClass"), classWrap: null }
+  ].filter(form => form.level && form.subject && form.classSelect);
+
+  if (levelsResult.error) {
+    adminStatus.textContent = `Could not load education levels: ${levelsResult.error.message}`;
+    return;
+  }
+
+  adminLevels = levelsResult.data || [];
+  adminSubjects = subjectsResult.error ? [] : (subjectsResult.data || []);
+  adminClasses = classesResult.error ? [] : (classesResult.data || []);
+
+  // The licence/permission field is optional on both publishing forms.
+  ["adminLicense", "pastPaperLicense"].forEach(id => {
+    const field = document.getElementById(id);
+    if (field) field.required = false;
+  });
+
+  // Subject is available in both forms, but remains optional so a resource
+  // can still be saved if its subject is not yet in the curriculum list.
+  ["adminSubject", "pastPaperSubject"].forEach(id => {
+    const field = document.getElementById(id);
+    if (field) field.required = false;
+  });
+
+  levelSelects.forEach(form => {
+    form.level.required = true;
+    form.level.innerHTML = '<option value="">Choose level</option>' + adminLevels.map(item =>
+      `<option value="${escapeHTML(item.id)}">${escapeHTML(fieldValue(item, ["name", "title"]))}</option>`
+    ).join("");
+
+    const subjectPlaceholder = subjectsResult.error
+      ? "Subjects unavailable — optional"
+      : (adminSubjects.length ? "Choose subject (optional)" : "No subjects configured — optional");
+    form.subject.innerHTML = `<option value="">${subjectPlaceholder}</option>` + adminSubjects.map(item =>
+      `<option value="${escapeHTML(item.id)}">${escapeHTML(fieldValue(item, ["name", "title"]))}</option>`
+    ).join("");
+
+    const classPlaceholder = form.classSelect.id === "pastPaperClass" ? "Not specified" : "No class / subject shelf";
+    const renderClasses = () => {
+      const selectedLevelId = form.level.value;
+      // Current FAIZAH database uses classes.level_id. The fallback also
+      // supports older installations that used education_level_id.
+      const matchingClasses = adminClasses.filter(item =>
+        String(item.level_id ?? item.education_level_id ?? "") === String(selectedLevelId)
+      );
+      form.classSelect.innerHTML = `<option value="">${classPlaceholder}</option>` + matchingClasses.map(item =>
+        `<option value="${escapeHTML(item.id)}">${escapeHTML(fieldValue(item, ["name", "title"]))}</option>`
+      ).join("");
+    };
+
+    const updateForLevel = () => {
+      const selected = adminLevels.find(item => String(item.id) === String(form.level.value));
+      const levelName = String(fieldValue(selected, ["name", "title"])).toLowerCase();
+      const hasClasses = levelName.includes("primary") || levelName.includes("secondary");
+      if (form.classWrap) form.classWrap.hidden = !hasClasses;
+      renderClasses();
+    };
+
+    form.level.addEventListener("change", updateForLevel);
+    updateForLevel();
+  });
+
+  const problems = [];
+  if (subjectsResult.error) problems.push(`subjects: ${subjectsResult.error.message}`);
+  if (classesResult.error) problems.push(`classes: ${classesResult.error.message}`);
+  adminStatus.textContent = problems.length
+    ? `Curriculum loaded with an issue — ${problems.join("; ")}`
+    : `Administrator access confirmed for ${currentAdminUser?.email || "this account"}. Curriculum options loaded.`;
 }
+
 function resetAdminForm(){document.getElementById("adminBookForm").reset();document.getElementById("adminBookId").value="";document.getElementById("adminFormTitle").textContent="Upload a new book";document.getElementById("adminSaveBtn").textContent="Upload book";document.getElementById("adminCancelEdit").hidden=true;}
 async function loadAdminResources(){
   const target=document.getElementById("adminBookRows");target.textContent="Loading…";
@@ -300,14 +367,14 @@ document.getElementById("adminBookForm").addEventListener("submit",async event=>
   if(!editingId&&!pdf){showToast("Please choose a PDF book file.");return;}
   if(pdf&&pdf.type!=="application/pdf"&&!pdf.name.toLowerCase().endsWith(".pdf")){showToast("Please upload a PDF file.");return;}
   const levelId=document.getElementById("adminLevel").value,subjectId=document.getElementById("adminSubject").value;
-  if(!levelId||!subjectId){showToast("Choose an education level and subject.");return;}
+  if(!levelId){showToast("Please choose an education level.");return;}
   save.disabled=true;save.textContent="Saving…";
   let uploadedPdfPath="",uploadedCoverPath="";
   try{
     if(pdf){uploadedPdfPath=`books/${crypto.randomUUID()}-${safeFileName(pdf.name)}`;const up=await supabaseClient.storage.from(ADMIN_BUCKET).upload(uploadedPdfPath,pdf,{contentType:"application/pdf",upsert:false});if(up.error)throw up.error;}
     let coverUrl=editingId?(adminResources.find(x=>String(x.id)===editingId)?.cover_image_url||null):null;
     if(cover){uploadedCoverPath=`covers/${crypto.randomUUID()}-${safeFileName(cover.name)}`;const up=await supabaseClient.storage.from(ADMIN_BUCKET).upload(uploadedCoverPath,cover,{contentType:cover.type||"image/jpeg",upsert:false});if(up.error)throw up.error;coverUrl=publicStorageUrl(uploadedCoverPath);}
-    const payload={title:document.getElementById("adminTitle").value.trim(),description:document.getElementById("adminDescription").value.trim()||null,resource_type:"book",level_id:levelId,class_id:document.getElementById("adminClass").value||null,subject_id:subjectId,author:document.getElementById("adminAuthor").value.trim()||null,publisher:document.getElementById("adminPublisher").value.trim()||null,cover_image_url:coverUrl,license_name:document.getElementById("adminLicense").value.trim(),license_url:document.getElementById("adminLicenseUrl").value.trim()||null,attribution:document.getElementById("adminAttribution").value.trim()||null,status:document.getElementById("adminPublish").checked?"published":"draft",created_by:currentAdminUser.id};
+    const payload={title:document.getElementById("adminTitle").value.trim(),description:document.getElementById("adminDescription").value.trim()||null,resource_type:"book",level_id:levelId,class_id:document.getElementById("adminClass").value||null,subject_id:subjectId||null,author:document.getElementById("adminAuthor").value.trim()||null,publisher:document.getElementById("adminPublisher").value.trim()||null,cover_image_url:coverUrl,license_name:document.getElementById("adminLicense").value.trim()||"Not specified",license_url:document.getElementById("adminLicenseUrl").value.trim()||null,attribution:document.getElementById("adminAttribution").value.trim()||null,status:document.getElementById("adminPublish").checked?"published":"draft",created_by:currentAdminUser.id};
     if(uploadedPdfPath)payload.storage_path=uploadedPdfPath;
     let result;if(editingId)result=await supabaseClient.from("resources").update(payload).eq("id",editingId);else result=await supabaseClient.from("resources").insert(payload);
     if(result.error)throw result.error;
