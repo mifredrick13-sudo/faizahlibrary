@@ -284,11 +284,18 @@ async function loadAdminOptions() {
   adminSubjects = subjectsResult.error ? [] : (subjectsResult.data || []);
   adminClasses = classesResult.error ? [] : (classesResult.data || []);
 
-  // The licence/permission field is optional on both publishing forms.
-  ["adminLicense", "pastPaperLicense"].forEach(id => {
+  
+  // Author, publisher and licence fields are optional.
+  [
+    "adminAuthor",
+    "adminPublisher",
+    "adminLicense",
+    "pastPaperLicense"
+  ].forEach(id => {
     const field = document.getElementById(id);
     if (field) field.required = false;
   });
+
 
   // Subject is available in both forms, but remains optional so a resource
   // can still be saved if its subject is not yet in the curriculum list.
