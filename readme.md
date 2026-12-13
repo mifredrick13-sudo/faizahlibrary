@@ -157,3 +157,13 @@ Use Admin library → Upload a new book. Choose a PDF, title, education level an
 ## Current catalogue policy
 
 The public book catalogue starts empty. No third-party textbooks are bundled or pre-listed as FAIZAH books. Only books uploaded and published by an authorised FDL administrator appear in the public catalogue. Before uploading, record the copyright owner, licence or written permission, and required attribution. External services used for site infrastructure (such as Supabase and its JavaScript CDN) are not book providers or content partners.
+
+
+## Past papers and education news (added)
+
+1. In Supabase run `admin_setup.sql` (if not done), then `supabase/past_papers_news_setup.sql`.
+2. Deploy the whole folder (new file: `content-manager.js`).
+3. Sign in as admin -> Admin library -> use the **Publish a past paper** and **Publish education news** forms. Tick *Publish immediately* (or use the Publish button in the list).
+4. Published papers appear under **Past papers**, and news under **Education news**, for all visitors.
+
+Past papers are stored in `public.resources` (`resource_type = 'past_paper'`, `exam_year`, `paper_type`); news in `public.posts` (`category`, `featured_image_url`).

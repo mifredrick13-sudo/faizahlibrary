@@ -322,6 +322,7 @@ async function refreshAdminAccess(user) {
   adminWorkspace.hidden = false;
   await loadAdminOptions();
   await loadAdminResources();
+  if (typeof loadAdminContent === "function") await loadAdminContent();
 }
 async function loadAdminOptions() {
   // Load each curriculum table independently so one failed query does not
