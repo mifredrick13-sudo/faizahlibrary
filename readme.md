@@ -167,3 +167,6 @@ The public book catalogue starts empty. No third-party textbooks are bundled or 
 4. Published papers appear under **Past papers**, and news under **Education news**, for all visitors.
 
 Past papers are stored in `public.resources` (`resource_type = 'past_paper'`, `exam_year`, `paper_type`); news in `public.posts` (`category`, `featured_image_url`).
+
+## Author / teacher submissions (added)
+Run `supabase/author_submissions_setup.sql` once. The "Share your book or resource" form (Teachers section) sends submissions to `public.author_submissions`. Visitors can only send; only admins can read them (Admin library -> Submissions). Approve a submission, then publish the file with the normal book / past paper forms.

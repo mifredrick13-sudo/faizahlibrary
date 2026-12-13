@@ -304,9 +304,80 @@ async function newsRowAction(event) {
   }
 }
 
+
+/* ---------- Public: author / teacher submissions ---------- */
+async function sendSubmission(event) {
+  event.preventDefault();
+  const form = event.target;
+  const btn = $id("teacherSubmitBtn");
+  const fd = new FormData(form);
+  if (fd.get("website")) return; // spam trap: real people leave this empty
+  if (!supabaseClient) { showToast("The site is not connected to Supabase yet."); return; }
+  let last = 0;
+  try { last = Number(localStorage.getItem("fdlLastSubmission") || 0); } catch {}
+  if (Date.now() - last < 60000) { showToast("Please wait a minute before sending another submission."); return; }
+  const fileUrl = safeHttpUrl(fd.get("file_url"));
+  if (!fileUrl) { showToast("The link must start with https://"); return; }
+  if (!form.elements.permission_confirmed.checked) { showToast("Please confirm that you have the right to share this material."); return; }
+  const text = name => String(fd.get(name) || "").trim();
+  const row = {
+    full_name: text("full_name"), email: text("email"), phone: text("phone") || null,
+    relationship: text("relationship"), title: text("title"), resource_type: text("resource_type"),
+    level: text("level"), subject: text("subject") || null, file_url: fileUrl,
+    licence: text("licence"), description: text("description") || null,
+    permission_confirmed: true
+  };
+  btn.disabled = true; const old = btn.textContent; btn.textContent = "Sending…";
+  const { error } = await supabaseClient.from("author_submissions").insert(row);
+  btn.disabled = false; btn.textContent = old;
+  if (error) { console.error(error); showToast(`Could not send: ${error.message}`); return; }
+  try { localStorage.setItem("fdlLastSubmission", String(Date.now())); } catch {}
+  form.reset();
+  showToast("Thank you! Your submission was sent for review.");
+}
+
+/* ---------- Admin: review submissions ---------- */
+let adminSubmissions = [];
+async function loadAdminSubmissions() {
+  const target = $id("adminSubmissionRows");
+  if (!target) return;
+  target.textContent = "Loading…";
+  const { data, error } = await supabaseClient.from("author_submissions").select("*").order("created_at", { ascending: false });
+  if (error) { target.textContent = `Could not load submissions: ${error.message}`; return; }
+  adminSubmissions = data || [];
+  if (!adminSubmissions.length) { target.textContent = "No submissions yet."; return; }
+  target.innerHTML = adminSubmissions.map(x => {
+    const link = safeHttpUrl(x.file_url);
+    return `<article class="admin-book-row"><strong>${escapeHTML(x.title)}</strong>
+      <small>${escapeHTML(x.status)} · ${escapeHTML(x.resource_type)} · ${escapeHTML(x.level || "")}${x.subject ? " · " + escapeHTML(x.subject) : ""}</small>
+      <small>${escapeHTML(x.full_name)} (${escapeHTML(x.relationship)}) · ${escapeHTML(x.email)}${x.phone ? " · " + escapeHTML(x.phone) : ""}</small>
+      <small>Permission: ${escapeHTML(x.licence)}</small>
+      ${x.description ? `<small>${escapeHTML(x.description)}</small>` : ""}
+      <div class="admin-row-actions">${link ? `<a href="${escapeHTML(link)}" target="_blank" rel="noopener">Open file ↗</a>` : ""}
+      <button type="button" data-sub-status="approved" data-sub-id="${escapeHTML(x.id)}">Approve</button>
+      <button type="button" data-sub-status="rejected" data-sub-id="${escapeHTML(x.id)}">Reject</button>
+      <button type="button" data-sub-delete="${escapeHTML(x.id)}">Delete</button></div></article>`;
+  }).join("");
+}
+async function submissionRowAction(event) {
+  const st = event.target.closest("[data-sub-status]");
+  const del = event.target.closest("[data-sub-delete]");
+  if (st) {
+    const { error } = await supabaseClient.from("author_submissions").update({ status: st.dataset.subStatus }).eq("id", st.dataset.subId);
+    if (error) { showToast(error.message); return; }
+    showToast(`Marked as ${st.dataset.subStatus}. To publish it, download the file and upload it with the forms above.`);
+    await loadAdminSubmissions();
+  } else if (del) {
+    if (!confirm("Delete this submission? This cannot be undone.")) return;
+    const { error } = await supabaseClient.from("author_submissions").delete().eq("id", del.dataset.subDelete);
+    if (error) { showToast(error.message); return; }
+    await loadAdminSubmissions();
+  }
+}
+
 /* Called by app.js once administrator access is confirmed. */
 async function loadAdminContent() {
-  await Promise.all([loadAdminPastPapers(), loadAdminNews()]);
+  await Promise.all([loadAdminPastPapers(), loadAdminNews(), loadAdminSubmissions()]);
 }
 
 /* ---------- Wire up ---------- */
@@ -321,4 +392,7 @@ if (supabaseClient && $id("adminPastPaperForm") && $id("adminNewsForm")) {
   $id("adminNewsRows").addEventListener("click", newsRowAction);
   loadPublicPastPapers();
   loadPublicNews();
+  if ($id("teacherForm")) $id("teacherForm").addEventListener("submit", sendSubmission);
+  if ($id("submissionRefresh")) $id("submissionRefresh").addEventListener("click", loadAdminSubmissions);
+  if ($id("adminSubmissionRows")) $id("adminSubmissionRows").addEventListener("click", submissionRowAction);
 }
