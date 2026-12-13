@@ -263,107 +263,86 @@ async function refreshAdminAccess(user) {
   await loadAdminResources();
 }
 async function loadAdminOptions() {
-
-async function loadAdminOptions() {
-  const [levelsRes, subjectsRes, classesRes] = await Promise.all([
-    supabaseClient.from("education_levels").select("*").order("id"),
-    supabaseClient.from("subjects").select("*").order("name"),
-    supabaseClient.from("classes").select("*").order("sort_order")
+  // Load each curriculum table independently so one failed query does not
+  // prevent the other dropdowns from being populated.
+  const [levelsResult, subjectsResult, classesResult] = await Promise.all([
+    supabaseClient.from("education_levels").select("id,name").order("sort_order", { ascending: true }),
+    supabaseClient.from("subjects").select("id,name").order("name", { ascending: true }),
+    supabaseClient.from("classes").select("id,level_id,name,sort_order").order("sort_order", { ascending: true })
   ]);
 
-  if (levelsRes.error || subjectsRes.error || classesRes.error) {
-    const error =
-      levelsRes.error || subjectsRes.error || classesRes.error;
+  const levelSelects = [
+    { level: document.getElementById("adminLevel"), subject: document.getElementById("adminSubject"), classSelect: document.getElementById("adminClass"), classWrap: document.getElementById("adminClassWrap") },
+    { level: document.getElementById("pastPaperLevel"), subject: document.getElementById("pastPaperSubject"), classSelect: document.getElementById("pastPaperClass"), classWrap: null }
+  ].filter(form => form.level && form.subject && form.classSelect);
 
-    adminStatus.textContent =
-      "Could not load dropdown options: " + error.message;
-
-    console.error("FAIZAH dropdown error:", error);
+  if (levelsResult.error) {
+    adminStatus.textContent = `Could not load education levels: ${levelsResult.error.message}`;
     return;
   }
 
-  adminLevels = levelsRes.data || [];
-  adminSubjects = subjectsRes.data || [];
-  adminClasses = classesRes.data || [];
+  adminLevels = levelsResult.data || [];
+  adminSubjects = subjectsResult.error ? [] : (subjectsResult.data || []);
+  adminClasses = classesResult.error ? [] : (classesResult.data || []);
 
-  const levelFields = [
-    document.getElementById("adminLevel"),
-    document.getElementById("pastPaperLevel")
-  ];
+  // The licence/permission field is optional on both publishing forms.
+  ["adminLicense", "pastPaperLicense"].forEach(id => {
+    const field = document.getElementById(id);
+    if (field) field.required = false;
+  });
 
-  const subjectFields = [
-    document.getElementById("adminSubject"),
-    document.getElementById("pastPaperSubject")
-  ];
+  // Subject is available in both forms, but remains optional so a resource
+  // can still be saved if its subject is not yet in the curriculum list.
+  ["adminSubject", "pastPaperSubject"].forEach(id => {
+    const field = document.getElementById(id);
+    if (field) field.required = false;
+  });
 
-  const classFields = [
-    document.getElementById("adminClass"),
-    document.getElementById("pastPaperClass")
-  ];
+  levelSelects.forEach(form => {
+    form.level.required = true;
+    form.level.innerHTML = '<option value="">Choose level</option>' + adminLevels.map(item =>
+      `<option value="${escapeHTML(item.id)}">${escapeHTML(fieldValue(item, ["name", "title"]))}</option>`
+    ).join("");
 
-  // Licence and subject are optional.
-  document.getElementById("adminLicense").required = false;
-  document.getElementById("pastPaperLicense").required = false;
+    const subjectPlaceholder = subjectsResult.error
+      ? "Subjects unavailable — optional"
+      : (adminSubjects.length ? "Choose subject (optional)" : "No subjects configured — optional");
+    form.subject.innerHTML = `<option value="">${subjectPlaceholder}</option>` + adminSubjects.map(item =>
+      `<option value="${escapeHTML(item.id)}">${escapeHTML(fieldValue(item, ["name", "title"]))}</option>`
+    ).join("");
 
-  subjectFields.forEach(field => {
-    field.required = false;
-    field.innerHTML =
-      '<option value="">Choose subject (optional)</option>' +
-      adminSubjects.map(subject =>
-        `<option value="${escapeHTML(subject.id)}">${escapeHTML(subject.name)}</option>`
+    const classPlaceholder = form.classSelect.id === "pastPaperClass" ? "Not specified" : "No class / subject shelf";
+    const renderClasses = () => {
+      const selectedLevelId = form.level.value;
+      // Current FAIZAH database uses classes.level_id. The fallback also
+      // supports older installations that used education_level_id.
+      const matchingClasses = adminClasses.filter(item =>
+        String(item.level_id ?? item.education_level_id ?? "") === String(selectedLevelId)
+      );
+      form.classSelect.innerHTML = `<option value="">${classPlaceholder}</option>` + matchingClasses.map(item =>
+        `<option value="${escapeHTML(item.id)}">${escapeHTML(fieldValue(item, ["name", "title"]))}</option>`
       ).join("");
+    };
+
+    const updateForLevel = () => {
+      const selected = adminLevels.find(item => String(item.id) === String(form.level.value));
+      const levelName = String(fieldValue(selected, ["name", "title"])).toLowerCase();
+      const hasClasses = levelName.includes("primary") || levelName.includes("secondary");
+      if (form.classWrap) form.classWrap.hidden = !hasClasses;
+      renderClasses();
+    };
+
+    form.level.addEventListener("change", updateForLevel);
+    updateForLevel();
   });
 
-  levelFields.forEach(field => {
-    field.innerHTML =
-      '<option value="">Choose education level</option>' +
-      adminLevels.map(level =>
-        `<option value="${escapeHTML(level.id)}">${escapeHTML(level.name)}</option>`
-      ).join("");
-  });
-
-  function updateClasses(levelField, classField) {
-    const selectedLevel = levelField.value;
-
-    const matchingClasses = adminClasses.filter(
-      item => String(item.level_id) === String(selectedLevel)
-    );
-
-    classField.innerHTML =
-      '<option value="">No class / not specified</option>' +
-      matchingClasses.map(item =>
-        `<option value="${escapeHTML(item.id)}">${escapeHTML(item.name)}</option>`
-      ).join("");
-  }
-
-  levelFields.forEach((levelField, index) => {
-    levelField.addEventListener("change", () => {
-      updateClasses(levelField, classFields[index]);
-
-      if (index === 0) {
-        const selected = adminLevels.find(
-          item => String(item.id) === String(levelField.value)
-        );
-
-        const name = String(selected?.name || "").toLowerCase();
-
-        document.getElementById("adminClassWrap").hidden =
-          !name.includes("primary") && !name.includes("secondary");
-      }
-    });
-
-    updateClasses(levelField, classFields[index]);
-  });
-
-  console.log("FAIZAH options loaded:", {
-    levels: adminLevels.length,
-    subjects: adminSubjects.length,
-    classes: adminClasses.length
-  });
-
-  adminStatus.textContent = "Education options loaded successfully.";
+  const problems = [];
+  if (subjectsResult.error) problems.push(`subjects: ${subjectsResult.error.message}`);
+  if (classesResult.error) problems.push(`classes: ${classesResult.error.message}`);
+  adminStatus.textContent = problems.length
+    ? `Curriculum loaded with an issue — ${problems.join("; ")}`
+    : `Administrator access confirmed for ${currentAdminUser?.email || "this account"}. Curriculum options loaded.`;
 }
-
 
 function resetAdminForm(){document.getElementById("adminBookForm").reset();document.getElementById("adminBookId").value="";document.getElementById("adminFormTitle").textContent="Upload a new book";document.getElementById("adminSaveBtn").textContent="Upload book";document.getElementById("adminCancelEdit").hidden=true;}
 async function loadAdminResources(){
