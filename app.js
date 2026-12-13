@@ -282,12 +282,12 @@ async function loadAdminOptions() {
   levelSelect.innerHTML='<option value="">Choose level</option>'+adminLevels.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(fieldValue(x,["name","title"]))}</option>`).join("");
   const subjectHint = s.error ? "Subject list unavailable — optional" : (adminSubjects.length ? "Choose subject (optional)" : "No subjects configured — optional");
   subjectSelect.innerHTML=`<option value="">${subjectHint}</option>`+adminSubjects.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(fieldValue(x,["name","title"]))}</option>`).join("");
-  const renderClasses = (selectedClassId="") => {
-    const matchingClasses=adminClasses.filter(x=>String(x.education_level_id||"")===String(levelSelect.value));
+  const renderClasses=()=>{
+    const selectedId=levelSelect.value;
+    const matchingClasses=adminClasses.filter(x=>String(x.level_id)===String(selectedId));
     classSelect.innerHTML='<option value="">No class / subject shelf</option>'+matchingClasses.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(fieldValue(x,["name","title"]))}</option>`).join("");
-    classSelect.value=matchingClasses.some(x=>String(x.id)===String(selectedClassId))?selectedClassId:"";
   };
-  levelSelect.onchange=()=>{const selected=adminLevels.find(x=>String(x.id)===levelSelect.value);const name=String(fieldValue(selected,["name","title"])).toLowerCase();const applicable=name.includes("primary")||name.includes("secondary")||name.includes("standard")||name.includes("form");document.getElementById("adminClassWrap").hidden=!applicable;renderClasses();};
+  levelSelect.onchange=()=>{const selected=adminLevels.find(x=>String(x.id)===levelSelect.value);const name=String(fieldValue(selected,["name","title"])).toLowerCase();const applicable=name.includes("primary")||name.includes("secondary");document.getElementById("adminClassWrap").hidden=!applicable;renderClasses();};
   levelSelect.dispatchEvent(new Event("change"));
 }
 function resetAdminForm(){document.getElementById("adminBookForm").reset();document.getElementById("adminBookId").value="";document.getElementById("adminFormTitle").textContent="Upload a new book";document.getElementById("adminSaveBtn").textContent="Upload book";document.getElementById("adminCancelEdit").hidden=true;}
